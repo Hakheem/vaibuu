@@ -1,53 +1,71 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * Brand Design System constants for the Vaibuu app.
  */
 
-import { Platform } from 'react-native';
-
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
 export const Colors = {
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+  // Raw brand tokens
+  tokens: {
+    paper: '#F2EFE3',      // Light mode background
+    ink: '#14110F',        // Dark mode background / text on Paper
+    matatuPink: '#FF2E7E', // Primary accent — CTAs, correct states, brand
+    nairobiLime: '#C6FF3D',// Timers, active/live states, energy
+    shengViolet: '#6C4CFF',// Premium/locked content, coins
+    bodaYellow: '#FFC93C', // Warnings, pass, secondary highlights
+    signalRed: '#FF3B30',  // Semantic wrong/skip only
   },
+  
+  light: {
+    background: '#F2EFE3',
+    text: '#14110F',
+    primary: '#FF2E7E',
+    success: '#C6FF3D',
+    premium: '#6C4CFF',
+    warning: '#FFC93C',
+    danger: '#FF3B30',
+    tint: '#FF2E7E',
+    icon: '#14110F',
+    tabIconDefault: '#14110F80', // 50% opacity
+    tabIconSelected: '#FF2E7E',
+    border: '#14110F',
+    cardBackground: '#F2EFE3',
+    muted: '#D6D3C5',
+    surface: '#FFFFFF',
+  },
+  
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    background: '#14110F',
+    text: '#F2EFE3',
+    primary: '#FF2E7E',
+    success: '#C6FF3D',
+    premium: '#6C4CFF',
+    warning: '#FFC93C',
+    danger: '#FF3B30',
+    tint: '#FF2E7E',
+    icon: '#F2EFE3',
+    tabIconDefault: '#F2EFE380', // 50% opacity
+    tabIconSelected: '#FF2E7E',
+    border: '#F2EFE3',
+    cardBackground: '#14110F',
+    muted: '#2A2420',
+    surface: '#1E1B18',
   },
 };
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+export const Typography = {
+  // Display: 32–48px, tight line-height, short bursts (1-4 words)
+  display: {
+    fontFamily: 'Bungee',
   },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
+  // Body headers: Space Grotesk Bold, 18-22px
+  heading: {
+    fontFamily: 'SpaceGrotesk-Bold',
   },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+  // Body text: Space Grotesk Regular, 14-16px
+  body: {
+    fontFamily: 'SpaceGrotesk-Regular',
   },
-});
+  // Mono/utility: Space Mono, 16-24px (countdown, codes, scores)
+  mono: {
+    fontFamily: 'SpaceMono-Regular',
+  },
+};

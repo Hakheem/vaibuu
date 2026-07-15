@@ -1,11 +1,11 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
-
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { Typography } from '@/constants/theme';
 
 export type ThemedTextProps = TextProps & {
   lightColor?: string;
   darkColor?: string;
-  type?: 'default' | 'title' | 'defaultSemiBold' | 'subtitle' | 'link';
+  type?: 'display' | 'heading' | 'body' | 'mono' | 'link' | 'default';
 };
 
 export function ThemedText({
@@ -21,11 +21,12 @@ export function ThemedText({
     <Text
       style={[
         { color },
-        type === 'default' ? styles.default : undefined,
-        type === 'title' ? styles.title : undefined,
-        type === 'defaultSemiBold' ? styles.defaultSemiBold : undefined,
-        type === 'subtitle' ? styles.subtitle : undefined,
-        type === 'link' ? styles.link : undefined,
+        type === 'display' && styles.display,
+        type === 'heading' && styles.heading,
+        type === 'body' && styles.body,
+        type === 'mono' && styles.mono,
+        type === 'link' && styles.link,
+        type === 'default' && styles.body,
         style,
       ]}
       {...rest}
@@ -34,27 +35,31 @@ export function ThemedText({
 }
 
 const styles = StyleSheet.create({
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
+  display: {
+    fontFamily: Typography.display.fontFamily,
+    fontSize: 38,
+    lineHeight: 40,
+    letterSpacing: -0.5,
   },
-  defaultSemiBold: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '600',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    lineHeight: 32,
-  },
-  subtitle: {
+  heading: {
+    fontFamily: Typography.heading.fontFamily,
     fontSize: 20,
-    fontWeight: 'bold',
+    lineHeight: 24,
+  },
+  body: {
+    fontFamily: Typography.body.fontFamily,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  mono: {
+    fontFamily: Typography.mono.fontFamily,
+    fontSize: 18,
+    lineHeight: 24,
   },
   link: {
-    lineHeight: 30,
-    fontSize: 16,
-    color: '#0a7ea4',
+    fontFamily: Typography.body.fontFamily,
+    fontSize: 15,
+    lineHeight: 22,
+    textDecorationLine: 'underline',
   },
 });
