@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -7,6 +7,8 @@ import {
   ImageBackground,
   Pressable,
   Platform,
+  Animated,
+  TouchableOpacity,
 } from 'react-native';
 import PagerView from 'react-native-pager-view';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -15,6 +17,9 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
 import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
+import * as NavigationBar from 'expo-navigation-bar';
+import { StatusBar } from 'expo-status-bar';
+import BackgroundPattern from '@/components/ui/BackgroundPattern';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -30,29 +35,31 @@ const ONBOARDING_KEY = '@vaibuu_onboarding_complete';
 const pages = [
   {
     id: 'mechanic',
-    title: 'WEKA KWA\nKICHWA',
-    body: 'Guess the word! Tilt DOWN for correct, tilt UP to pass. Simple.',
+    title: 'FOREHEAD.\nTILT. GUESS.',
+    body: 'Stick the phone on your head and let your crew fire off clues. Tilt DOWN the second you get it, tilt UP to skip and keep the chaos moving.',
     boldWords: ['DOWN', 'UP'],
     image: require('@/assets/images/onboarding/mechanic.png'),
     cardColor: Colors.tokens.nairobiLime,
     cardRotation: '-6deg',
     tapeRotations: ['12deg', '-12deg'],
+    pattern: 'dots' as const,
   },
   {
     id: 'stash',
     title: 'CHOOSE YOUR\nVIBE',
-    body: 'Play free packs or unlock premium Sheng slang.',
+    body: 'Free packs get the party started right away. Unlock Sheng slang, nightlife drama and after-dark categories whenever you want to turn it up.',
     boldWords: [],
     image: require('@/assets/images/onboarding/stash.png'),
     cardColor: Colors.tokens.nairobiLime,
     premiumCardColor: Colors.tokens.shengViolet,
     cardRotation: '3deg',
     tapeRotations: ['-10deg'],
+    pattern: 'grid' as const,
   },
   {
     id: 'hustle',
-    title: 'EARN & CREATE',
-    body: 'Win coins by playing. Submit your own words to the community.',
+    title: 'CAPTURE THE\nCHAOS',
+    body: 'Pass the phone and play round after round with your crew — every guess, fail and freakout gets saved so you can relive it later.',
     boldWords: [],
     image: require('@/assets/images/onboarding/hustle.png'),
     cardColor: '#FFFFFF',
@@ -60,6 +67,7 @@ const pages = [
     cardRotation: '-4deg',
     foregroundRotation: '6deg',
     tapeRotations: ['12deg', '-15deg'],
+    pattern: 'crosshatch' as const,
   },
 ];
 
@@ -72,7 +80,42 @@ export default function OnboardingScreen() {
   const [activePage, setActivePage] = useState(0);
   const [isNavigating, setIsNavigating] = useState(false);
 
+  // Animation values
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.8)).current;
+  const slideAnim = useRef(new Animated.Value(50)).current;
+
   const isDark = theme === 'dark';
+
+  // Hide navigation bars when onboarding is active
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      NavigationBar.setVisibilityAsync('hidden');
+      NavigationBar.setBehaviorAsync('overlay-swipe');
+    }
+  }, []);
+
+  // Animate page changes
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 8,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [activePage]);
 
   const onPageSelected = useCallback(
     (e: { nativeEvent: { position: number } }) => {
@@ -80,25 +123,49 @@ export default function OnboardingScreen() {
       if (Platform.OS !== 'web') {
         Haptics.selectionAsync();
       }
+      // Reset animations for new page
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.8);
+      slideAnim.setValue(50);
     },
-    [],
+    [fadeAnim, scaleAnim, slideAnim],
   );
 
   const handleLetsPlay = useCallback(async () => {
     if (isNavigating) return;
     setIsNavigating(true);
 
+    // Haptic feedback
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
 
+    // Button press animation
+    Animated.sequence([
+      Animated.spring(scaleAnim, {
+        toValue: 0.95,
+        friction: 3,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 3,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
     try {
       await AsyncStorage.setItem(ONBOARDING_KEY, 'true');
-    } catch {}
+    } catch { }
+
+    // Show navigation bar again before leaving onboarding
+    if (Platform.OS === 'android') {
+      await NavigationBar.setVisibilityAsync('visible');
+    }
 
     // Navigate to the home screen (tabs)
-    router.replace('/(tabs)');
-  }, [isNavigating]);
+    router.replace('/tutorial');
+  }, [isNavigating, scaleAnim]);
 
   /* ---------------------------------------------------------------- */
   /*  Render body text with bold words                                 */
@@ -176,7 +243,46 @@ export default function OnboardingScreen() {
   /*  Page 1 — The Mechanic                                            */
   /* ---------------------------------------------------------------- */
   const renderPage1 = () => (
-    <View style={[styles.page, { backgroundColor: colors.background }]} key="p1">
+    <Animated.View
+      style={[
+        styles.page,
+        { backgroundColor: colors.background },
+        {
+          opacity: fadeAnim,
+          transform: [
+            { scale: scaleAnim },
+            { translateY: slideAnim }
+          ]
+        }
+      ]}
+      key="p1"
+    >
+      {/* Background Pattern */}
+      <BackgroundPattern
+        variant="dots"
+        opacity={isDark ? 0.04 : 0.07}
+        color={isDark ? '#FFFFFF' : '#0F0F0F'}
+        isDark={isDark}
+      />
+
+      {/* Full-page texture so the screen isn't flat outside the hero card */}
+      <ImageBackground
+        source={{ uri: HALFTONE_DOTS_BASE64 }}
+        resizeMode="repeat"
+        style={styles.pageHalftoneBackground}
+        imageStyle={{ opacity: isDark ? 0.04 : 0.07 }}
+      />
+      <ThemedText
+        style={[styles.decorativeIcon, styles.decorativeTopRight, { color: colors.text, opacity: 0.08 }]}
+      >
+        🎤
+      </ThemedText>
+      <ThemedText
+        style={[styles.decorativeIcon, styles.decorativeBottomLeft, { color: colors.text, opacity: 0.08 }]}
+      >
+        ⏱️
+      </ThemedText>
+
       {/* Top half: Hero graphic */}
       <View style={styles.heroSection}>
         {/* Halftone background overlay */}
@@ -259,14 +365,55 @@ export default function OnboardingScreen() {
 
         {renderBody(pages[0].body, pages[0].boldWords)}
       </View>
-    </View>
+
+      <View style={styles.indicatorsSection}>{renderIndicators()}</View>
+    </Animated.View>
   );
 
   /* ---------------------------------------------------------------- */
   /*  Page 2 — The Stash                                               */
   /* ---------------------------------------------------------------- */
   const renderPage2 = () => (
-    <View style={[styles.page, { backgroundColor: colors.background }]} key="p2">
+    <Animated.View
+      style={[
+        styles.page,
+        { backgroundColor: colors.background },
+        {
+          opacity: fadeAnim,
+          transform: [
+            { scale: scaleAnim },
+            { translateY: slideAnim }
+          ]
+        }
+      ]}
+      key="p2"
+    >
+      {/* Background Pattern */}
+      <BackgroundPattern
+        variant="grid"
+        opacity={isDark ? 0.04 : 0.07}
+        color={isDark ? '#FFFFFF' : '#0F0F0F'}
+        isDark={isDark}
+      />
+
+      {/* Full-page texture so the screen isn't flat outside the hero cards */}
+      <ImageBackground
+        source={{ uri: HALFTONE_DOTS_BASE64 }}
+        resizeMode="repeat"
+        style={styles.pageHalftoneBackground}
+        imageStyle={{ opacity: isDark ? 0.04 : 0.07 }}
+      />
+      <ThemedText
+        style={[styles.decorativeIcon, styles.decorativeTopRight, { color: colors.text, opacity: 0.08 }]}
+      >
+        🔥
+      </ThemedText>
+      <ThemedText
+        style={[styles.decorativeIcon, styles.decorativeBottomLeft, { color: colors.text, opacity: 0.08 }]}
+      >
+        ✨
+      </ThemedText>
+
       {/* Top half: Floating sticker collage */}
       <View style={styles.heroSection}>
         {/* Premium card (behind, violet) */}
@@ -388,14 +535,37 @@ export default function OnboardingScreen() {
 
         {renderBody(pages[1].body, pages[1].boldWords)}
       </View>
-    </View>
+
+      <View style={styles.indicatorsSection}>{renderIndicators()}</View>
+    </Animated.View>
   );
 
   /* ---------------------------------------------------------------- */
   /*  Page 3 — The Hustle                                              */
   /* ---------------------------------------------------------------- */
   const renderPage3 = () => (
-    <View style={[styles.page, { backgroundColor: colors.background }]} key="p3">
+    <Animated.View
+      style={[
+        styles.page,
+        { backgroundColor: colors.background },
+        {
+          opacity: fadeAnim,
+          transform: [
+            { scale: scaleAnim },
+            { translateY: slideAnim }
+          ]
+        }
+      ]}
+      key="p3"
+    >
+      {/* Background Pattern */}
+      <BackgroundPattern
+        variant="crosshatch"
+        opacity={isDark ? 0.04 : 0.07}
+        color={isDark ? '#FFFFFF' : '#0F0F0F'}
+        isDark={isDark}
+      />
+
       {/* Top: Hero graphic */}
       <View style={[styles.heroSection, { paddingBottom: 0 }]}>
         {/* Background decorative icons */}
@@ -468,7 +638,7 @@ export default function OnboardingScreen() {
             ]}
           >
             <ThemedText type="display" style={styles.hustleStickerText}>
-              HUSTLE
+              SAVE IT
             </ThemedText>
           </View>
 
@@ -519,10 +689,11 @@ export default function OnboardingScreen() {
         {renderIndicators()}
 
         {/* LET'S PLAY Button */}
-        <Pressable
+        <TouchableOpacity
+          activeOpacity={0.7}
           onPress={handleLetsPlay}
           disabled={isNavigating}
-          style={({ pressed }) => [
+          style={[
             styles.ctaButton,
             {
               backgroundColor: isNavigating
@@ -530,23 +701,17 @@ export default function OnboardingScreen() {
                 : colors.primary,
               borderColor: colors.border,
               shadowColor: colors.border,
-              transform:
-                pressed && !isNavigating
-                  ? [{ translateX: 3 }, { translateY: 3 }]
-                  : [{ translateX: 0 }, { translateY: 0 }],
-              shadowOffset:
-                pressed && !isNavigating
-                  ? { width: 0, height: 0 }
-                  : { width: 4, height: 4 },
             },
           ]}
         >
-          <ThemedText type="display" style={styles.ctaText}>
-            LET'S PLAY
-          </ThemedText>
-        </Pressable>
+          <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+            <ThemedText type="display" style={styles.ctaText}>
+              {isNavigating ? '🚀 GOING...' : "LET'S PLAY"}
+            </ThemedText>
+          </Animated.View>
+        </TouchableOpacity>
       </View>
-    </View>
+    </Animated.View>
   );
 
   /* ---------------------------------------------------------------- */
@@ -590,6 +755,7 @@ export default function OnboardingScreen() {
   /* ---------------------------------------------------------------- */
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar translucent backgroundColor="transparent" style={isDark ? 'light' : 'dark'} />
       <PagerView
         ref={pagerRef}
         style={styles.pager}
@@ -599,31 +765,10 @@ export default function OnboardingScreen() {
       >
         <View key="1" style={styles.pageWrapper}>
           {renderPage1()}
-          {/* Indicators for pages 1 & 2 (page 3 has its own) */}
-          {activePage !== 2 && (
-            <View
-              style={[
-                styles.floatingIndicators,
-                { backgroundColor: colors.background },
-              ]}
-            >
-              {renderIndicators()}
-            </View>
-          )}
         </View>
 
         <View key="2" style={styles.pageWrapper}>
           {renderPage2()}
-          {activePage !== 2 && (
-            <View
-              style={[
-                styles.floatingIndicators,
-                { backgroundColor: colors.background },
-              ]}
-            >
-              {renderIndicators()}
-            </View>
-          )}
         </View>
 
         <View key="3" style={styles.pageWrapper}>
@@ -667,6 +812,10 @@ const styles = StyleSheet.create({
   },
   halftoneOverlay: {
     ...StyleSheet.absoluteFillObject,
+  },
+  pageHalftoneBackground: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: -1,
   },
 
   /* ---- Page 1 Zine Card ---- */
@@ -886,6 +1035,16 @@ const styles = StyleSheet.create({
     right: -30,
     transform: [{ rotate: '-30deg' }],
   },
+  decorativeTopRight: {
+    top: 30,
+    right: -24,
+    transform: [{ rotate: '-20deg' }],
+  },
+  decorativeBottomLeft: {
+    bottom: 100,
+    left: -24,
+    transform: [{ rotate: '18deg' }],
+  },
 
   /* ---- Text section (bottom ~40%) ---- */
   textSection: {
@@ -940,14 +1099,11 @@ const styles = StyleSheet.create({
   },
   indicator: {
     borderRadius: 2,
-    // Torn-paper effect is simulated with slightly irregular border radius
   },
-  floatingIndicators: {
-    position: 'absolute',
-    bottom: 40,
-    left: 0,
-    right: 0,
+  indicatorsSection: {
     alignItems: 'center',
+    paddingTop: 4,
+    paddingBottom: Platform.OS === 'ios' ? 44 : 32,
   },
 
   /* ---- CTA (Page 3 only) ---- */
@@ -958,19 +1114,22 @@ const styles = StyleSheet.create({
   },
   ctaButton: {
     width: '100%',
-    height: 56,
+    height: 60,
     borderWidth: 4,
-    borderRadius: 4,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     shadowOpacity: 1,
     shadowRadius: 0,
-    elevation: 6,
+    elevation: 8,
+    paddingHorizontal: 20,
   },
   ctaText: {
     color: '#FFFFFF',
     fontSize: 24,
     lineHeight: 28,
     letterSpacing: 4,
+    fontWeight: 'bold',
   },
 });
+

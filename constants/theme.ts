@@ -17,6 +17,7 @@ export const Colors = {
   light: {
     background: '#F2EFE3',
     text: '#14110F',
+    textMuted: '#706E64',
     primary: '#FF2E7E',
     success: '#C6FF3D',
     premium: '#6C4CFF',
@@ -35,6 +36,7 @@ export const Colors = {
   dark: {
     background: '#14110F',
     text: '#F2EFE3',
+    textMuted: '#A8A69E',
     primary: '#FF2E7E',
     success: '#C6FF3D',
     premium: '#6C4CFF',

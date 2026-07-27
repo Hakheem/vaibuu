@@ -1,112 +1,279 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
+import { useTheme } from '@/context/ThemeContext';
+import React, { useMemo } from 'react';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { CATEGORIES, WORDS } from '@/data/words';
 
-export default function TabTwoScreen() {
+const EXPLORE_CATEGORIES = [
+  { name: 'Trending Now', emoji: '🔥', color: Colors.tokens.signalRed },
+  { name: 'Community Picks', emoji: '👥', color: Colors.tokens.shengViolet },
+  { name: 'New Arrivals', emoji: '✨', color: Colors.tokens.nairobiLime },
+  { name: 'Most Played', emoji: '🏆', color: Colors.tokens.bodaYellow },
+];
+
+export default function ExploreScreen() {
+  const { colors, theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const featuredPacks = useMemo(() => {
+    const free = CATEGORIES.tier1;
+    const paid = [...CATEGORIES.tier2, ...CATEGORIES.tier3];
+    const randomFree = free[Math.floor(Math.random() * free.length)];
+    const randomPaid = paid[Math.floor(Math.random() * paid.length)];
+    
+    const getWordCount = (categoryId: string) => WORDS.filter(w => w.category === categoryId).length;
+
+    return [
+      { ...randomFree, isPremium: false, count: getWordCount(randomFree.id) },
+      { ...randomPaid, isPremium: true, count: getWordCount(randomPaid.id) },
+    ];
+  }, []);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <View style={styles.header}>
+            <ThemedText type="display" style={[styles.title, { color: colors.text }]}>
+              Explore
             </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+            <ThemedText type="body" style={[styles.subtitle, { color: colors.textMuted }]}>
+              Discover new categories and packs
+            </ThemedText>
+          </View>
+
+          {/* Explore Categories */}
+          <View style={styles.section}>
+            {EXPLORE_CATEGORIES.map((cat, idx) => (
+              <TouchableOpacity
+                key={idx}
+                style={[
+                  styles.exploreCard,
+                  {
+                    backgroundColor: colors.cardBackground,
+                    borderColor: colors.border,
+                    transform: [{ rotate: `${(Math.random() * 6 - 3).toFixed(1)}deg` }],
+                  }
+                ]}
+              >
+                <View style={[styles.exploreIconContainer, { backgroundColor: cat.color + '20' }]}>
+                  <ThemedText style={styles.exploreEmoji}>{cat.emoji}</ThemedText>
+                </View>
+                <View style={styles.exploreContent}>
+                  <ThemedText type="heading" style={[styles.exploreName, { color: colors.text }]}>
+                    {cat.name}
+                  </ThemedText>
+                  <ThemedText type="body" style={[styles.exploreDesc, { color: colors.textMuted }]}>
+                    New words added this week
+                  </ThemedText>
+                </View>
+                <ThemedText style={styles.exploreArrow}>→</ThemedText>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Featured Word Packs */}
+          <View style={styles.section}>
+            <ThemedText type="heading" style={[styles.sectionTitle, { color: colors.text }]}>
+              🔥 Featured Packs
+            </ThemedText>
+            <View style={styles.packGrid}>
+              <TouchableOpacity
+                style={[
+                  styles.packCard,
+                  {
+                    backgroundColor: Colors.tokens.nairobiLime,
+                    borderColor: colors.border,
+                    transform: [{ rotate: '-2deg' }],
+                  }
+                ]}
+              >
+                <ThemedText style={styles.packEmoji}>{featuredPacks[0].icon}</ThemedText>
+                <ThemedText type="body" style={[styles.packName, { color: Colors.tokens.ink }]}>
+                  {featuredPacks[0].name}
+                </ThemedText>
+                <ThemedText type="mono" style={[styles.packCount, { color: Colors.tokens.ink + '80' }]}>
+                  {featuredPacks[0].count} words
+                </ThemedText>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.packCard,
+                  {
+                    backgroundColor: Colors.tokens.shengViolet,
+                    borderColor: colors.border,
+                    transform: [{ rotate: '3deg' }],
+                  }
+                ]}
+              >
+                <ThemedText style={styles.packEmoji}>{featuredPacks[1].icon}</ThemedText>
+                <ThemedText type="body" style={[styles.packName, { color: '#FFFFFF' }]}>
+                  {featuredPacks[1].name}
+                </ThemedText>
+                <ThemedText type="mono" style={[styles.packCount, { color: 'rgba(255,255,255,0.7)' }]}>
+                  {featuredPacks[1].count} words 🔒
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Stats */}
+          <View style={styles.statsContainer}>
+            <View style={[styles.statCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+              <ThemedText type="display" style={[styles.statNumber, { color: colors.primary }]}>
+                150+
+              </ThemedText>
+              <ThemedText type="body" style={[styles.statLabel, { color: colors.textMuted }]}>
+                Words Available
+              </ThemedText>
+            </View>
+            <View style={[styles.statCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+              <ThemedText type="display" style={[styles.statNumber, { color: Colors.tokens.nairobiLime }]}>
+                12
+              </ThemedText>
+              <ThemedText type="body" style={[styles.statLabel, { color: colors.textMuted }]}>
+                Categories
+              </ThemedText>
+            </View>
+            <View style={[styles.statCard, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+              <ThemedText type="display" style={[styles.statNumber, { color: Colors.tokens.bodaYellow }]}>
+                5
+              </ThemedText>
+              <ThemedText type="body" style={[styles.statLabel, { color: colors.textMuted }]}>
+                Game Modes
+              </ThemedText>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  container: {
+    flex: 1,
   },
-  titleContainer: {
+  safeArea: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 40,
+  },
+  header: {
+    marginVertical: 20,
+  },
+  title: {
+    fontSize: 40,
+    lineHeight: 44,
+  },
+  subtitle: {
+    fontSize: 16,
+    marginTop: 4,
+  },
+  section: {
+    marginTop: 20,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  exploreCard: {
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 3,
+    marginBottom: 12,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 0,
+    elevation: 4,
+  },
+  exploreIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  exploreEmoji: {
+    fontSize: 24,
+  },
+  exploreContent: {
+    flex: 1,
+  },
+  exploreName: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  exploreDesc: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  exploreArrow: {
+    fontSize: 20,
+    opacity: 0.5,
+  },
+  packGrid: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  packCard: {
+    flex: 1,
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 3,
+    alignItems: 'center',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 0,
+    elevation: 4,
+  },
+  packEmoji: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  packName: {
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  packCount: {
+    fontSize: 12,
+    marginTop: 4,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  statCard: {
+    flex: 1,
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 2,
+    alignItems: 'center',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 0,
+    elevation: 3,
+  },
+  statNumber: {
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  statLabel: {
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 4,
   },
 });
+
